@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F7F4ED">
+<title>摘星计划 · 中考作文智能备考</title>
+<link rel="stylesheet" href="css/base.css?v=1b0117f3">
+<link rel="stylesheet" href="css/pages.css?v=5f116d7a">
+</head>
+<body>
+
+<!-- ============================================================
+     登录遮罩：未登录时挡住主界面
+     ============================================================ -->
+<div class="auth-gate" id="auth-gate" hidden>
+  <div class="auth-card">
+    <div class="auth-brand">✦</div>
+    <div class="auth-title">摘星计划</div>
+    <div class="auth-sub">中考作文智能备考</div>
+
+    <div class="auth-form">
+      <input class="input" id="auth-name" maxlength="16" placeholder="输入昵称，回车即可进入" autocomplete="off">
+      <button class="btn btn-primary btn-block" id="auth-go">进入</button>
+    </div>
+
+    <div class="auth-error" id="auth-error"></div>
+    <div class="auth-existing" id="auth-existing"></div>
+    <div class="auth-tip">同一个昵称就是同一个账号 · 你录入的内容只有自己可见</div>
+  </div>
+</div>
+
+<div class="app-shell">
+
+  <!-- 桌面端左侧导航（≥768px 显示，手机端隐藏） -->
+  <aside class="sidebar">
+    <div class="side-brand">✦</div>
+    <nav class="side-nav">
+      <button class="side-item active" data-tab="brain">
+        <span class="side-icon">💬</span><span class="side-label">对话苏格</span>
+      </button>
+      <button class="side-item" data-tab="materials">
+        <span class="side-icon">📚</span><span class="side-label">素材宝库</span>
+      </button>
+      <button class="side-item" data-tab="essays">
+        <span class="side-icon">📝</span><span class="side-label">我的作文</span>
+      </button>
+      <button class="side-item" data-tab="intel">
+        <span class="side-icon">📊</span><span class="side-label">情报站</span>
+      </button>
+    </nav>
+    <button class="side-foot" id="side-account" title="账号">
+      <span class="side-avatar" id="side-avatar">·</span>
+      <span class="side-uname" id="side-uname">未登录</span>
+      <span class="side-more">⋯</span>
+    </button>
+  </aside>
+
+  <div class="pages">
+
+    <!-- ============================================================
+         页面一：对话苏格（摘星训练营）
+         ============================================================ -->
+    <div class="page active" id="page-brain">
+      <!-- 星云底图 + 30 颗可交互星星。首页不放任何文字。 -->
+      <div class="sky" id="sky">
+        <div class="sky-nebula"></div>
+        <canvas class="sky-fx" id="canvas-brain"></canvas>
+        <div class="sky-stars" id="sky-stars"></div>
+      </div>
+
+      <!-- 只留图标，不放文字 -->
+      <div class="sky-tools">
+        <button class="icon-btn ghost" id="brain-records" title="训练记录">☰</button>
+        <button class="icon-btn ghost" id="brain-settings" title="设置">⚙️</button>
+      </div>
+
+      <!-- 苏格拉底对话面板 -->
+      <div class="qpanel" id="qpanel">
+        <div class="qpanel-head">
+          <span class="qpanel-year" id="qp-year"></span>
+          <span class="qpanel-progress" id="qp-progress"></span>
+          <button class="icon-btn qpanel-close" id="qp-close">✕</button>
+        </div>
+        <div class="qpanel-body" id="qp-body"></div>
+        <div class="chat-foot" id="qp-foot">
+          <div class="chat-actions">
+            <button class="chip" id="qp-hint">给点提示</button>
+            <button class="chip" id="qp-skip">跳过看解析</button>
+          </div>
+          <div class="chat-input-row">
+            <textarea class="chat-input" id="qp-input" rows="1" placeholder="写出你的想法…"></textarea>
+            <button class="chat-send" id="qp-send">发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         页面二：素材宝库
+         ============================================================ -->
+    <div class="page" id="page-materials">
+      <div class="topbar">
+        <div class="topbar-title">素材宝库</div>
+        <div class="topbar-side right">
+          <button class="icon-btn" id="mat-ai" title="AI 推荐">🤖</button>
+          <button class="icon-btn" id="mat-add" title="添加素材">➕</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <div class="search-inner">
+          <span>🔍</span>
+          <input id="mat-search" placeholder="搜索标题、正文或标签">
+        </div>
+      </div>
+
+      <div class="chip-scroll" id="mat-chips"></div>
+
+      <div class="page-scroll" id="mat-list"></div>
+    </div>
+
+    <!-- ============================================================
+         页面三：我的作文
+         ============================================================ -->
+    <div class="page" id="page-essays">
+      <div class="topbar">
+        <div class="topbar-title">我的作文</div>
+        <div class="topbar-side right">
+          <button class="icon-btn" id="essay-add" title="录入作文">➕</button>
+        </div>
+      </div>
+
+      <div class="page-scroll">
+        <div class="overview">
+          <div class="ov-item">
+            <div class="ov-num" id="ov-count">0</div>
+            <div class="ov-label">已提交</div>
+          </div>
+          <div class="ov-item">
+            <div class="ov-num" id="ov-avg">—</div>
+            <div class="ov-label">平均分</div>
+          </div>
+          <div class="ov-item">
+            <div class="ov-num" id="ov-best">—</div>
+            <div class="ov-label">最高分</div>
+          </div>
+        </div>
+        <div id="essay-list"></div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         页面四：中考情报站
+         ============================================================ -->
+    <div class="page" id="page-intel">
+      <div class="topbar">
+        <div class="topbar-title">中考情报站</div>
+      </div>
+
+      <div class="subtabs" id="intel-subtabs">
+        <button class="subtab active" data-sub="trends">出题规律</button>
+        <button class="subtab" data-sub="scoring">评分标准</button>
+        <button class="subtab" data-sub="years">历年真题</button>
+      </div>
+
+      <div class="page-scroll" id="intel-body">
+        <div class="subpanel active" id="sp-trends"></div>
+        <div class="subpanel" id="sp-scoring"></div>
+        <div class="subpanel" id="sp-years"></div>
+      </div>
+
+      <!-- 真题详情页：全屏，上下堆叠「01 原题 / 02 分析」 -->
+      <div class="exam-page" id="exam-page">
+        <div class="exam-head">
+          <button class="icon-btn" id="exam-back" title="返回">←</button>
+          <span class="exam-head-title" id="exam-head-title"></span>
+          <div class="exam-head-right">
+            <button class="icon-btn" id="exam-fav" title="收藏">☆</button>
+          </div>
+        </div>
+        <div class="exam-scroll" id="exam-body"></div>
+        <div class="exam-foot">
+          <button class="btn btn-primary" id="exam-train">✦ 用这道题练一次</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.pages -->
+
+  <!-- ============================================================
+       底部 TabBar
+       ============================================================ -->
+  <div class="tabbar">
+    <button class="tab active" data-tab="brain">
+      <span class="tab-icon">💬</span>
+      <span>对话苏格</span>
+    </button>
+    <button class="tab" data-tab="materials">
+      <span class="tab-icon">📚</span>
+      <span>素材宝库</span>
+    </button>
+    <button class="tab" data-tab="essays">
+      <span class="tab-icon">📝</span>
+      <span>我的作文</span>
+    </button>
+    <button class="tab" data-tab="intel">
+      <span class="tab-icon">📊</span>
+      <span>情报站</span>
+    </button>
+  </div>
+
+</div><!-- /.app-shell -->
+
+<!-- ============================================================
+     数据层（用 <script> 而非 fetch，保证 file:// 双击即可打开）
+     ============================================================ -->
+<script src="data/exams.js?v=85eb027c"></script>
+<script src="data/dialogues.js?v=70661c32"></script>
+<script src="data/materials.js?v=fa55ff0e"></script>
+<script src="data/myEssays.js?v=f85414e1"></script>
+<script src="data/scoring.js?v=05b8bc83"></script>
+
+<!-- 核心层（auth 必须在 store 之前：store 要按当前账号分区） -->
+<script src="js/auth.js?v=8ead8490"></script>
+<script src="js/store.js?v=499cca1a"></script>
+<script src="js/ui.js?v=3f168a96"></script>
+<script src="js/starfield.js?v=1cd74e6d"></script>
+
+<!-- AI 层 -->
+<script src="js/ai/ruleEngine.js?v=8bb049c1"></script>
+<script src="js/ai/dialogue.js?v=8762d6ae"></script>
+<script src="js/ai/extractor.js?v=73c1d621"></script>
+<script src="js/ai/provider.js?v=ad63fa10"></script>
+
+<!-- 页面层 -->
+<script src="js/brain.js?v=695e46f1"></script>
+<script src="js/materials.js?v=e3b00346"></script>
+<script src="js/essays.js?v=97a9568c"></script>
+<script src="js/intel.js?v=e7a432f0"></script>
+
+<!-- 启动 -->
+<script src="js/app.js?v=71afac3f"></script>
+
+</body>
+</html>
