@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F7F4ED">
 <title>摘星计划 · 中考作文智能备考</title>
 <link rel="stylesheet" href="css/base.css?v=1b0117f3">
-<link rel="stylesheet" href="css/pages.css?v=5f116d7a">
+<link rel="stylesheet" href="css/pages.css?v=6c1e8d4d">
 </head>
 <body>
 
@@ -38,6 +38,9 @@
     <nav class="side-nav">
       <button class="side-item active" data-tab="brain">
         <span class="side-icon">💬</span><span class="side-label">对话苏格</span>
+      </button>
+      <button class="side-item" data-tab="qbank">
+        <span class="side-icon">🎯</span><span class="side-label">审题训练</span>
       </button>
       <button class="side-item" data-tab="materials">
         <span class="side-icon">📚</span><span class="side-label">素材宝库</span>
@@ -93,6 +96,29 @@
             <button class="chat-send" id="qp-send">发送</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         页面：审题训练库（题干 + 参考立意，练整体语意）
+         ============================================================ -->
+    <div class="page" id="page-qbank">
+      <div class="topbar">
+        <div class="topbar-title">审题训练库</div>
+        <div class="topbar-side right">
+          <button class="icon-btn" id="qb-random" title="随机抽一题">🎲</button>
+        </div>
+      </div>
+      <div class="page-scroll qb-wrap">
+        <div class="qb-stat" id="qb-stat"></div>
+        <div class="qb-filters">
+          <div class="qb-filter-row" id="qb-themes"></div>
+          <div class="qb-filter-row">
+            <div class="qb-status" id="qb-status"></div>
+            <button class="qb-chip qb-chip-sm" id="qb-wuhan">只看武汉题</button>
+          </div>
+        </div>
+        <div class="qb-list" id="qb-list"></div>
       </div>
     </div>
 
@@ -196,6 +222,10 @@
       <span class="tab-icon">💬</span>
       <span>对话苏格</span>
     </button>
+    <button class="tab" data-tab="qbank">
+      <span class="tab-icon">🎯</span>
+      <span>审题训练</span>
+    </button>
     <button class="tab" data-tab="materials">
       <span class="tab-icon">📚</span>
       <span>素材宝库</span>
@@ -220,6 +250,7 @@
 <script src="data/materials.js?v=fa55ff0e"></script>
 <script src="data/myEssays.js?v=f85414e1"></script>
 <script src="data/scoring.js?v=05b8bc83"></script>
+<script src="data/questionBank.js?v=fd751815"></script>
 
 <!-- 核心层（auth 必须在 store 之前：store 要按当前账号分区） -->
 <script src="js/auth.js?v=8ead8490"></script>
@@ -235,12 +266,13 @@
 
 <!-- 页面层 -->
 <script src="js/brain.js?v=695e46f1"></script>
+<script src="js/questionBank.js?v=8a0692ca"></script>
 <script src="js/materials.js?v=e3b00346"></script>
 <script src="js/essays.js?v=97a9568c"></script>
 <script src="js/intel.js?v=e7a432f0"></script>
 
 <!-- 启动 -->
-<script src="js/app.js?v=71afac3f"></script>
+<script src="js/app.js?v=972155b6"></script>
 
 </body>
 </html>
