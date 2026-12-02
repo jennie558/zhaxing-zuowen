@@ -391,6 +391,27 @@
     return rec;
   }
 
+  /* ---------- 议论文对话存档（对话苏格 v2）----------
+     与 training_records 分开：训练记录是统计口径，对话存档是完整问答回放。
+     key = zxx_<uid>_dialogues，按账号分区。 */
+  function getDialogues() {
+    return read(uk('dialogues'), []);
+  }
+
+  function addDialogue(d) {
+    const list = getDialogues();
+    d.id = 'dlg_' + Date.now();
+    d.date = today();
+    d.timestamp = Date.now();
+    list.unshift(d);
+    write(uk('dialogues'), list);
+    return d;
+  }
+
+  function removeDialogue(id) {
+    write(uk('dialogues'), getDialogues().filter(function (d) { return d.id !== id; }));
+  }
+
   /* ---------- 用户作文 ---------- */
 
   function getUserEssays() {
@@ -547,6 +568,9 @@
     deleteMaterial: deleteMaterial,
     getTrainingRecords: getTrainingRecords,
     addTrainingRecord: addTrainingRecord,
+    getDialogues: getDialogues,
+    addDialogue: addDialogue,
+    removeDialogue: removeDialogue,
     getUserEssays: getUserEssays,
     addUserEssay: addUserEssay,
     updateUserEssay: updateUserEssay,
