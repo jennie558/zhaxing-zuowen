@@ -462,7 +462,7 @@
         const btn = body.querySelector('#dlg-goto-settings');
         if (btn) btn.addEventListener('click', function () {
           UI.closeSheet();
-          if (typeof App !== 'undefined' && App.showSettings) App.showSettings();
+          if (typeof App !== 'undefined' && App.showSettings) App.showSettings(true);
         });
       }
     });
@@ -617,7 +617,7 @@
             const btn = body.querySelector('#key-fix');
             if (btn) btn.addEventListener('click', function () {
               UI.closeSheet();
-              if (typeof App !== 'undefined' && App.showSettings) App.showSettings();
+              if (typeof App !== 'undefined' && App.showSettings) App.showSettings(true);
             });
           }
         });
