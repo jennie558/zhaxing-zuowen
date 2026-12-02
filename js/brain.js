@@ -1,16 +1,19 @@
 /**
- * BrainPage —— 对话苏格（摘星训练营）
+ * BrainPage —— 对话苏格 v2（议论文思维训练）
  *
  * 流程：夜空待命 → 点击主星（粒子炸裂 + 光柱）→ 对话面板浮现
- *      → 苏格拉底式追问（5 步）→ 揭晓核心语意 + 三套立意 + 标出走到第几层
+ *      → 动态追问（LLM 针对上一句临场生成）→ 结构化收口卡片 → 存档
  *
- * 【关键设计】
- * 1. 对话由 DialogueEngine 本地驱动，0ms、离线可用、零成本。
- *    有 Key 时可选叠加 LLM 润色（只提升自然度，不参与判定）。
- * 2. 防挫败：答错 2 次自动给提示，3 次直接给阶段性答案并推进，绝不卡死学生。
- *    任何时候都能点"跳过看解析"。
- * 3. 不限时（PRD V1.0.0 明确取消了 5 分钟倒计时）。
- * 4. 所有按钮都在 HTML 里静态存在，避免动态渲染导致的绑定失效。
+ * 【v2 变更（2026-12-02）】
+ * 1. 话题与真题解耦：话题来自 data/topics.js（常见议论文话题 / 近5年中考 / 近1年热点），
+ *    不再从真题抽题。练的是"通用议论文思维"，审题训练库另担"武汉材料作文整体语意"。
+ * 2. 动态追问走 ArgueEngine + provider.argueTurn，**必须配置 Key**，无 Key 引导去设置，
+ *    不再静默降级。追问以"最终构建一篇优秀中考议论文"为终点。
+ * 3. 收口是本地模板渲染的结构化卡片（中心论点 / 分论点+展开 / 支撑 / 落回自己），
+ *    可一键复制或带去「我的作文」。展开句与分论点严格区分。
+ * 4. 每次对话存档到 zxx_<uid>_dialogues，右上角 ☰ 可回看（与训练记录分开）。
+ * 5. 硬上限 12 轮防卡死；"给点提示"= 换一个更具体的小问题；"跳过"= 直接收口。
+ * 6. 不限时。所有静态按钮在 HTML 中存在，动态收口按钮走事件委托。
  */
 
 (function (global) {
@@ -399,91 +402,145 @@
       }
     }
   }
-
-  /** 点击星星 → 摘星特效 → 进入苏格拉底对话 */
+  /** 点击星星 → 摘星特效 → 进入议论文对话 */
   function pickStar(el) {
-    // 找到对应的星星对象，摘下并标记 dead，rAF 不再接管其 transform
     for (var i = 0; i < stars.length; i++) {
       if (stars[i].el === el) {
-        stars[i].ox = 0;
-        stars[i].oy = 0;
-        stars[i].vx = 0;
-        stars[i].vy = 0;
+        stars[i].ox = 0; stars[i].oy = 0; stars[i].vx = 0; stars[i].vy = 0;
         stars[i].captured = false;
         stars[i].el.classList.remove('captured');
         stars[i].dead = true;
         break;
       }
     }
-
     if (sf) {
       var r = el.getBoundingClientRect();
       var shell = document.querySelector('.app-shell').getBoundingClientRect();
       sf.burst(r.left - shell.left + r.width / 2, r.top - shell.top + r.height / 2);
     }
-
-    // 这颗星被"摘下"：炸开后淡出，稍后复原，可以反复摘
     el.style.transition = 'transform .5s ease-out, opacity .5s ease-out';
     el.style.transform = 'translate(-50%,-50%) scale(3.4)';
     el.style.opacity = '0';
     setTimeout(function () {
-      el.style.transition = '';
-      el.style.transform = '';
-      el.style.opacity = '';
-      el.style.filter = '';
-      el.style.zIndex = '';
+      el.style.transition = ''; el.style.transform = '';
+      el.style.opacity = ''; el.style.filter = ''; el.style.zIndex = '';
     }, 1100);
-
     if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
-
     setTimeout(openNewDialogue, 420);
   }
 
-  /** 只抽有对话脚本的题，避免进入空对话 */
-  function pickExam() {
-    const exams = Store.getExams().filter(function (e) {
-      return e.dialogueScript && e.dialogueScript.steps && e.dialogueScript.steps.length;
-    });
-    if (!exams.length) return null;
-    const recs = Store.getTrainingRecords();
-    const lastId = recs.length ? recs[0].examId : null;
-    let pool = exams.filter(function (e) { return e.id !== lastId; });
-    if (!pool.length) pool = exams;
+  /* ============================================================
+     对话苏格 v2 —— 议论文动态追问（话题与真题解耦）
+     ============================================================ */
+
+  /** 从话题池抽一个话题，排除最近练过的 source+id */
+  function pickTopic() {
+    const all = (global.ARGUE_TOPICS || []);
+    if (!all.length) return null;
+    const recs = (typeof Store.getDialogues === 'function') ? Store.getDialogues() : [];
+    const lastId = recs.length ? recs[0].topicId : null;
+    let pool = all.filter(function (t) { return t.id !== lastId; });
+    if (!pool.length) pool = all;
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  function openNewDialogue() {
-    const exam = pickExam();
-    if (!exam) {
-      UI.toast('暂无可用真题，请检查 data/dialogues.js');
-      return;
-    }
-    openPanel(exam);
+  /** 检查 Key：没有就引导去设置页配置（不做静默降级） */
+  function ensureKey() {
+    if (global.AIProvider && AIProvider.isConfigured()) return true;
+    UI.sheet({
+      title: '需要先配置 AI Key',
+      html:
+        '<div class="block"><div class="block-text">' +
+        '对话苏格现在用 AI 针对你的回答现场追问，需要先填一个 DeepSeek API Key。<br>' +
+        'Key 只保存在你自己的浏览器里，不会上传到本站服务器。</div></div>' +
+        '<div class="block"><div class="block-label">怎么配置</div>' +
+        '<div class="block-text">打开右上角 ⚙️ 设置 → 找到「DeepSeek API Key」→ 粘贴后保存即可。<br>' +
+        '没有 Key 可以去 deepseek.com 控制台申请。</div></div>' +
+        '<button class="btn btn-primary btn-block" id="dlg-goto-settings">去设置</button>',
+      onOpen: function (body) {
+        const btn = body.querySelector('#dlg-goto-settings');
+        if (btn) btn.addEventListener('click', function () {
+          UI.closeSheet();
+          if (typeof App !== 'undefined' && App.showSettings) App.showSettings();
+        });
+      }
+    });
+    return false;
   }
 
-  function openPanel(exam) {
-    session = DialogueEngine.createSession(exam, exam.dialogueScript);
+  function openNewDialogue() {
+    if (!ensureKey()) return;
+    const topic = pickTopic();
+    if (!topic) {
+      UI.toast('话题池为空，请检查 data/topics.js');
+      return;
+    }
+    openPanel(topic);
+  }
+
+  function openPanel(topic) {
+    if (!ensureKey()) return;
+    session = ArgueEngine.createSession(topic);
     busy = false;
+    pending = [];
 
-    document.getElementById('qp-year').textContent = exam.year + '年 · 武汉中考';
+    document.getElementById('qp-year').textContent =
+      topic.sourceLabel + ' · 议论文思维训练';
+
     const body = document.getElementById('qp-body');
-
     body.innerHTML =
-      renderMaterial(exam) +
+      renderTopic(topic) +
       '<div class="chat" id="chat"></div>';
 
-    // 底部输入区恢复
     document.getElementById('qp-foot').classList.remove('hidden');
-
     updateProgress();
 
-    // 开场白 + 第一问
-    const intro = DialogueEngine.getIntro(session);
-    if (intro) appendMsg(intro, 'ai');
-    const q = DialogueEngine.currentQuestion(session);
-    if (q) appendMsg(q, 'ai');
-
+    // 让模型生成第一问
+    appendThinking();
+    busy = true;
+    ArgueEngine.start(session).then(function (res) {
+      const t = document.querySelector('#chat .thinking');
+      if (t) t.remove();
+      busy = false;
+      if (res.error) { handleArgueError(res.error); return; }
+      appendMsg(res.reply, 'ai');
+      updateProgress();
+    });
     document.getElementById('qpanel').classList.add('show');
+  }
+
+  /** 情报站"用这道题练"入口：把真题映射成临时话题 */
+  function openExamAsTopic(exam) {
+    if (!exam) return;
+    const topic = {
+      id: 'exam_' + exam.id,
+      title: exam.theme || exam.title || '中考作文题',
+      material: exam.material || '',
+      source: 'exam',
+      sourceLabel: exam.year + '年 · 武汉中考（临时话题）',
+      citation: '',
+      tension: exam.coreMeaning || ''
+    };
+    openPanel(topic);
+  }
+
+  function renderTopic(topic) {
+    const src = (global.ARGUE_TOPIC_SOURCES || {})[topic.source] || '';
+    const cite = topic.citation
+      ? '<a class="mat-cite" href="' + esc(topic.citation) + '" target="_blank" rel="noopener">查看出处 ↗</a>'
+      : '';
+    return (
+      '<div class="mat-fold">' +
+        '<button class="mat-fold-head" id="mat-toggle">收起话题</button>' +
+        '<div class="mat-fold-body open" id="mat-box">' +
+          '<div class="topic-tag">' + esc(topic.sourceLabel || src) + '</div>' +
+          '<div class="topic-title">' + esc(topic.title) + '</div>' +
+          (topic.material ? '<div class="material-box">' + escNl(topic.material) + '</div>' : '') +
+          (topic.tension ? '<div class="topic-tension">隐藏的矛盾：' + esc(topic.tension) + '</div>' : '') +
+          cite +
+        '</div>' +
+      '</div>'
+    );
   }
 
   function closePanel() {
@@ -497,20 +554,8 @@
   function updateProgress() {
     const el = document.getElementById('qp-progress');
     if (!el || !session) { if (el) el.textContent = ''; return; }
-    const p = DialogueEngine.getProgress(session);
-    el.textContent = session.finished ? '已完成' : ('第 ' + p.current + ' / ' + p.total + ' 步');
-  }
-
-  function renderMaterial(exam) {
-    return (
-      '<div class="mat-fold">' +
-        '<button class="mat-fold-head" id="mat-toggle">收起材料</button>' +
-        '<div class="mat-fold-body open" id="mat-box">' +
-          '<div class="material-box">' + escNl(exam.material) + '</div>' +
-          '<div class="material-req" style="margin-bottom:0">' + esc(exam.requirement) + '</div>' +
-        '</div>' +
-      '</div>'
-    );
+    el.textContent = session.done ? '已完成'
+      : ('第 ' + (session.turnCount + 1) + ' 轮 · 最多 ' + ArgueEngine.MAX_TURNS + ' 轮');
   }
 
   /* ============================================================
@@ -548,52 +593,13 @@
     if (body) body.scrollTop = body.scrollHeight;
   }
 
-  /**
-   * 依次播放多条消息（AI 一次可能说两句：回应 + 下一问）
-   * @param {Array}  msgs      消息文本数组
-   * @param {Function} done    播放完毕回调
-   * @param {Boolean} immediate 立即模式：一次播完，不做逐条停顿
-   *        揭晓时用——那几句是结论性内容，让学生等 2.5 秒没必要
-   */
-  function playMessages(msgs, done, immediate) {
-    if (immediate) {
-      busy = true;
-      const t = appendThinking();
-      setTimeout(function () {
-        if (t) t.remove();
-        msgs.forEach(function (m) { appendMsg(m, 'ai'); });
-        busy = false;
-        if (done) done();
-      }, 680);
+  function handleArgueError(err) {
+    const reason = (err && err.reason) || 'ERROR';
+    if (reason === 'NO_KEY') {
+      ensureKey();
       return;
     }
-
-    let i = 0;
-    function next() {
-      if (i >= msgs.length) { if (done) done(); return; }
-      busy = true;
-      const t = appendThinking();
-      setTimeout(function () {
-        if (t) t.remove();
-        appendMsg(msgs[i], 'ai');
-        i++;
-        busy = false;
-        setTimeout(next, msgs[i] ? 320 : 0);
-      }, 620);
-    }
-    next();
-  }
-
-  /** 处理思考期间排队的内容 —— 用队列，不能覆盖，否则连发会丢尝试 */
-  function flushPending() {
-    if (!pending.length || !session || session.finished) return;
-    const text = pending.shift();
-    const res = DialogueEngine.submitAnswer(session, text);
-    updateProgress();
-    playMessages(res.messages, function () {
-      if (res.finished) onDialogueDone();
-      else flushPending();
-    }, res.finished);
+    UI.toast('AI 这轮没连上（' + reason + '），再发一次试试');
   }
 
   /* ============================================================
@@ -601,226 +607,322 @@
      ============================================================ */
 
   function handleSend() {
-    if (!session || session.finished) return;
-
-    const input = document.getElementById('qp-input');
-    const text = input.value.trim();
-    if (!text) {
-      UI.toast('先写出你的想法');
+    if (!session || session.done || busy) {
+      if (session && !session.done && busy) {
+        const input0 = document.getElementById('qp-input');
+        if (input0 && input0.value.trim()) { pending.push(input0.value.trim()); input0.value = ''; autoGrow(); }
+      }
       return;
     }
 
-    // 先把学生的话显示出来，避免点了发送像没反应
+    const input = document.getElementById('qp-input');
+    const text = input.value.trim();
+    if (!text) { UI.toast('先写出你的想法'); return; }
+
     appendMsg(text, 'me');
     input.value = '';
     autoGrow();
 
-    // AI 还在说话 —— 排队等它说完，绝不丢弃学生已经写好的内容
-    if (busy) {
-      pending.push(text);
-      return;
-    }
+    runTurn(text);
+  }
 
-    const res = DialogueEngine.submitAnswer(session, text);
-    updateProgress();
+  /** 把一个学生回答交给动态引擎，拿到下一问或收口 */
+  function runTurn(text) {
+    if (!session || session.done) return;
+    busy = true;
+    appendThinking();
 
-    if (res.type === 'empty') {
-      playMessages(res.messages);
-      return;
-    }
+    ArgueEngine.submit(session, text).then(function (res) {
+      const t = document.querySelector('#chat .thinking');
+      if (t) t.remove();
+      busy = false;
 
-    playMessages(res.messages, function () {
-      if (res.finished) onDialogueDone();
-      else flushPending();
-    }, res.finished);
+      if (res.error) { handleArgueError(res.error); return; }
+
+      appendMsg(res.reply, 'ai');
+      updateProgress();
+
+      if (res.done) {
+        onDialogueDone(res.closing);
+      } else if (pending.length) {
+        flushPending();
+      }
+    });
+  }
+
+  function flushPending() {
+    if (!pending.length || !session || session.done) return;
+    const text = pending.shift();
+    appendMsg(text, 'me');
+    runTurn(text);
   }
 
   function handleHint() {
-    if (!session || session.finished || busy) return;
-    const r = DialogueEngine.requestHint(session);
-    if (!r.messages || !r.messages.length) return;
-    playMessages(r.messages);
+    if (!session || session.done || busy) return;
+    // 动态模式下"提示"= 让 AI 把当前问题换成一个更小的具体情境，仍不给答案
+    UI.toast('换一个更容易上手的问题');
+    runTurn('我想不出来，能不能换个更具体、更容易回答的小问题？');
   }
 
   function handleSkip() {
-    if (!session || session.finished) return;
+    if (!session || session.done) return;
     pending = [];
-    const res = DialogueEngine.skip(session);
-    updateProgress();
-    playMessages(res.messages, function () { onDialogueDone(); }, true);
+    busy = true;
+    appendThinking();
+    // 跳过 = 强制收口：用学生已说的内容整理，不追问
+    ArgueEngine.submit(session, '我到这里为止，请直接把目前的想法整理成写作结构。').then(function (res) {
+      const t = document.querySelector('#chat .thinking');
+      if (t) t.remove();
+      busy = false;
+      if (res.error) { handleArgueError(res.error); return; }
+      appendMsg(res.reply, 'ai');
+      onDialogueDone(res.closing);
+    });
   }
 
   /* ============================================================
-     对话结束 → 揭晓
+     对话结束 → 结构化收口卡片 + 存档
      ============================================================ */
 
-  function onDialogueDone() {
+  function onDialogueDone(closing) {
     pending = [];
-    const reveal = DialogueEngine.getReveal(session);
-
-    // 隐藏输入区
+    session.done = true;
     document.getElementById('qp-foot').classList.add('hidden');
     updateProgress();
 
-    // 揭晓卡片
     const chat = document.getElementById('chat');
-    if (chat) {
+    if (chat && closing) {
       const wrap = document.createElement('div');
-      wrap.innerHTML = renderRevealCard(reveal);
+      wrap.innerHTML = renderClosingCard(closing);
       chat.appendChild(wrap);
       scrollBottom();
     }
 
-    saveRecord(reveal);
+    saveDialogue(closing);
     refresh();
   }
 
-  function renderRevealCard(r) {
-    const levelNames = { 1: '第一层', 2: '第二层', 3: '第三层' };
-    const lvName = levelNames[r.level] || '第一层';
-
-    const schemes = r.schemes.map(function (sc, i) {
-      const cid = session.exam.id + '_scheme_' + i;
-      const faved = Store.isCollected('meanings', cid);
-      const mats = (sc.materials || []).map(function (m) {
-        return '<div class="mat-item">' +
-          '<div class="mat-item-title">' + esc(m.title) + '</div>' +
-          '<div class="mat-item-usage">' + esc(m.usage) + '</div></div>';
-      }).join('');
-
-      return (
-        '<div class="fold scheme s' + (i + 1) + (i === Math.min(r.level, 3) - 1 ? ' open' : '') + '">' +
-          '<button class="fold-head" data-scheme-toggle>' +
-            '<span class="fold-badge">' + ['🛡️', '🚀', '👑'][i] + '</span>' +
-            '<span class="fold-name">' + esc(sc.name) + '</span>' +
-            '<span class="fold-tag">' + esc(sc.tag) + '</span>' +
-            '<span class="fold-arrow">▼</span>' +
-          '</button>' +
-          '<div class="fold-body"><div class="scheme-inner">' +
-            '<div class="block"><div class="block-label">题意拆解</div>' +
-              '<div class="block-text">' + escNl(sc.breakdown) + '</div></div>' +
-            '<div class="block"><div class="block-label">立意层级 · ' + esc(sc.level) + '</div>' +
-              '<div class="quote">' + esc(sc.thesis) + '</div></div>' +
-            '<div class="block"><div class="block-label">适用人群</div>' +
-              '<div class="block-text">' + esc(sc.audience) + '</div></div>' +
-            (mats ? '<div class="block"><div class="block-label">配套素材 · 使用角度</div>' + mats + '</div>' : '') +
-            '<div class="scheme-actions">' +
-              '<button class="btn btn-ghost btn-sm" data-fav="' + cid + '" data-scheme="' + i + '">' +
-                (faved ? '★ 已收藏' : '☆ 收藏此方案') + '</button>' +
-            '</div>' +
-          '</div></div>' +
-        '</div>'
-      );
-    }).join('');
-
-    const mistakes = r.commonMistakes.map(function (m) {
-      return '<div class="mistake">' +
-        '<div class="mistake-name">❌ ' + esc(m.name) + '</div>' +
-        '<div class="mistake-desc">' + esc(m.description) + '</div>' +
-        '<div class="mistake-eg">典型错误：' + esc(m.example) + '</div></div>';
+  /** 收口卡片：只用本地模板渲染 LLM 给的结构，不让 AI 自由发挥格式 */
+  function renderClosingCard(c) {
+    let pointNo = 0; // 分论点独立连续编号，展开句不占号（避免 1/3 这种困惑编号）
+    const pts = (c.points || []).map(function (p) {
+      if (p.kind === 'expand') {
+        return p.text
+          ? '<div class="cl-expand">↳ 展开方向：' + esc(p.text) + '</div>'
+          : '<div class="cl-expand empty">↳ 展开方向：（留给你自己写）</div>';
+      }
+      pointNo++;
+      return '<div class="cl-point"><span class="cl-num">' +
+        String(pointNo) + '</span><span>' + esc(p.text) + '</span></div>';
     }).join('');
 
     return (
-      '<div class="reveal">' +
-        '<div class="reveal-level">' +
-          '<div class="reveal-level-num">' + lvName + '</div>' +
-          '<div class="reveal-level-note">' + esc(r.levelNote) + '</div>' +
+      '<div class="closing-card">' +
+        '<div class="closing-hd">✦ 你的思考成果</div>' +
+        '<div class="closing-topic">' + esc(c.title || '') + '</div>' +
+        '<div class="cl-sec"><div class="cl-label">中心论点</div>' +
+          '<div class="cl-thesis">' + esc(c.thesis || '（还没说清楚，可以再想）') + '</div></div>' +
+        '<div class="cl-sec"><div class="cl-label">分论点 · 展开</div>' + pts + '</div>' +
+        (c.support ? '<div class="cl-sec"><div class="cl-label">支撑方向</div>' +
+          '<div class="cl-text">' + esc(c.support) + '</div></div>' : '') +
+        (c.self ? '<div class="cl-sec"><div class="cl-label">落回自己</div>' +
+          '<div class="cl-text">' + esc(c.self) + '</div></div>' : '') +
+        '<div class="cl-thoughts">' + renderThoughts() + '</div>' +
+        '<div class="cl-actions">' +
+          '<button class="btn btn-ghost btn-sm" id="cl-copy">复制结构</button>' +
+          '<button class="btn btn-primary btn-sm" id="cl-towrite">带去写作文</button>' +
         '</div>' +
-        '<div class="section-title">三套立意方案</div>' +
-        schemes +
-        '<div class="section-title">这类题最容易踩的坑</div>' +
-        mistakes +
-        '<button class="btn btn-ghost btn-block" id="qp-again" style="margin-top:14px">✦ 再摘一颗星</button>' +
+        '<button class="btn btn-ghost btn-block" id="qp-again" style="margin-top:10px">✦ 再练一个话题</button>' +
       '</div>'
     );
   }
 
-  /** 方案收藏（揭晓区动态渲染，走委托） */
-  function bindRevealEvents() {
+  /** 思考点回顾：从 session.turns 的学生回答生成，纯本地 */
+  function renderThoughts() {
+    if (!session) return '';
+    const mine = session.turns.filter(function (t) { return t.role === 'me'; });
+    if (!mine.length) return '';
+    return '<details class="cl-fold"><summary>你这一路的思考（' + mine.length + ' 步）</summary>' +
+      '<div class="cl-fold-body">' + mine.map(function (t, i) {
+        return '<div class="cl-thought"><span>' + (i + 1) + '.</span> ' + esc(t.text) + '</div>';
+      }).join('') + '</div></details>';
+  }
+
+  function closingAsText(c) {
+    const lines = [];
+    lines.push('【话题】' + (c.title || ''));
+    lines.push('【中心论点】' + (c.thesis || ''));
+    lines.push('【分论点与展开】');
+    (c.points || []).forEach(function (p) {
+      if (p.kind === 'expand') lines.push('  ↳ 展开：' + (p.text || '（自己写）'));
+      else lines.push('· ' + p.text);
+    });
+    if (c.support) lines.push('【支撑方向】' + c.support);
+    if (c.self) lines.push('【落回自己】' + c.self);
+    return lines.join('\n');
+  }
+
+  function saveDialogue(closing) {
+    if (!session || typeof Store.addDialogue !== 'function') return;
+    Store.addDialogue({
+      topicId: session.topicId,
+      topicTitle: session.topic.title,
+      sourceLabel: session.topic.sourceLabel,
+      turns: session.turns,
+      closing: closing || null,
+      rounds: session.turnCount
+    });
+  }
+
+  /** 收口区按钮：复制 / 带去写作文，走委托 */
+  function bindClosingEvents() {
     const body = document.getElementById('qp-body');
+    if (!body || body.__closingBound) return;
+    body.__closingBound = true;
     body.addEventListener('click', function (e) {
-      const head = e.target.closest('[data-scheme-toggle]');
-      if (head) {
-        const fold = head.closest('.fold');
-        if (fold) fold.classList.toggle('open');
-        return;
+      if (e.target.closest('#cl-copy')) {
+        const c = session && session.closing;
+        if (!c) return;
+        const text = closingAsText(c);
+        copyText(text);
       }
-      const fav = e.target.closest('[data-fav]');
-      if (fav && session) {
-        const idx = parseInt(fav.getAttribute('data-scheme'), 10);
-        const sc = session.exam.schemes[idx];
-        const cid = fav.getAttribute('data-fav');
-        const added = Store.toggleCollection('meanings', {
-          id: cid,
-          type: 'meanings',
-          examId: session.exam.id,
-          title: session.exam.year + '年 · ' + sc.name,
-          sub: sc.thesis,
-          payload: sc
-        });
-        fav.textContent = added ? '★ 已收藏' : '☆ 收藏此方案';
-        UI.toast(added ? '已收藏到我的收藏' : '已取消收藏');
+      if (e.target.closest('#cl-towrite')) {
+        const c = session && session.closing;
+        if (!c) return;
+        UI.closeSheet && UI.closeSheet();
+        closePanel();
+        if (typeof App !== 'undefined' && App.switchTab) App.switchTab('essays');
+        setTimeout(function () {
+          const add = document.getElementById('essay-add');
+          if (add) add.click();
+          setTimeout(function () {
+            const ta = document.getElementById('e-text');
+            const pr = document.getElementById('e-prompt');
+            if (c.title && pr) pr.value = c.title;
+            if (ta) {
+              ta.value = closingAsText(c) + '\n\n（在这里接着写你的作文，可以直接改上面的结构）';
+              ta.dispatchEvent(new Event('input'));
+              ta.focus();
+            }
+            UI.toast('结构已带入，接着写你的作文');
+          }, 360);
+        }, 420);
       }
     });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { UI.toast('结构已复制'); })
+        .catch(function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); UI.toast('结构已复制'); }
+    catch (e) { UI.toast('复制失败，请手动选择文字'); }
+    document.body.removeChild(ta);
   }
 
   /* ============================================================
-     训练记录
+     训练档案（对话存档 + 旧训练记录）
      ============================================================ */
 
-  function saveRecord(reveal) {
-    if (!session) return;
-    Store.addTrainingRecord({
-      examId: session.exam.id,
-      year: session.exam.year,
-      theme: session.exam.theme,
-      mode: 'socratic',
-      answer: (session.trace.length ? session.trace[session.trace.length - 1].answer : ''),
-      coreMeaning: session.exam.coreMeaning,
-      dialogue: session.trace,
-      reachedLevel: reveal.level,
-      skipped: !!session.skipped,
-      level: reveal.level >= 3 ? '一类' : '二类'
+  function showRecords() {
+    const dlg = (typeof Store.getDialogues === 'function') ? Store.getDialogues() : [];
+    const recs = Store.getTrainingRecords();
+
+    const dlgHtml = dlg.length
+      ? dlg.map(function (d) {
+          return '<div class="rec-item" data-dlg="' + d.id + '">' +
+            '<div class="rec-main"><div class="rec-title">' + esc(d.topicTitle || '议论文对话') + '</div>' +
+            '<div class="rec-sub">' + esc(d.date || '') + ' · ' + (d.rounds || 0) + ' 轮' +
+            (d.closing ? ' · 已收口' : '') + '</div></div></div>';
+        }).join('')
+      : '<div class="empty">还没有对话存档<br>摘一颗星开始第一次训练</div>';
+
+    const recHtml = recs.length
+      ? recs.map(function (r) {
+          const lv = r.reachedLevel
+            ? '<span class="rec-level" style="color:var(--gold)">' + r.reachedLevel + '层</span>' : '';
+          return '<div class="rec-item" data-rec="' + r.id + '">' +
+            '<div class="rec-main"><div class="rec-title">' + (r.year || '') + '年 · ' + esc(r.theme || '') +
+            (r.mode === 'socratic' ? ' · 对话' : '') + '</div>' +
+            '<div class="rec-sub">' + esc(r.date || '') + '</div></div>' + lv + '</div>';
+        }).join('')
+      : '<div class="empty">还没有审题训练记录</div>';
+
+    UI.sheet({
+      title: '训练档案',
+      html:
+        '<div class="sheet-tabs">' +
+          '<button class="sheet-tab on" data-tab="dlg">议论文对话（' + dlg.length + '）</button>' +
+          '<button class="sheet-tab" data-tab="rec">审题训练（' + recs.length + '）</button>' +
+        '</div>' +
+        '<div class="sheet-pane" id="pane-dlg">' + dlgHtml + '</div>' +
+        '<div class="sheet-pane hidden" id="pane-rec">' + recHtml + '</div>',
+      onOpen: function (body) {
+        body.querySelectorAll('.sheet-tab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            body.querySelectorAll('.sheet-tab').forEach(function (x) { x.classList.remove('on'); });
+            tab.classList.add('on');
+            const which = tab.getAttribute('data-tab');
+            body.querySelector('#pane-dlg').classList.toggle('hidden', which !== 'dlg');
+            body.querySelector('#pane-rec').classList.toggle('hidden', which !== 'rec');
+          });
+        });
+        body.addEventListener('click', function (e) {
+          const di = e.target.closest('[data-dlg]');
+          if (di) {
+            const d = dlg.filter(function (x) { return x.id === di.getAttribute('data-dlg'); })[0];
+            if (d) showDialogueDetail(d);
+            return;
+          }
+          const ri = e.target.closest('[data-rec]');
+          if (ri) {
+            const r = recs.filter(function (x) { return x.id === ri.getAttribute('data-rec'); })[0];
+            if (r) showRecordDetail(r);
+          }
+        });
+      }
     });
   }
 
-  function showRecords() {
-    const recs = Store.getTrainingRecords();
-    if (!recs.length) {
-      UI.toast('还没有训练记录');
-      return;
-    }
-    const html = recs.map(function (r) {
-      const lv = r.reachedLevel
-        ? '<span class="rec-level" style="color:var(--gold)">' + r.reachedLevel + '层</span>'
-        : (r.level ? '<span class="rec-level" style="color:var(--gold)">' + esc(r.level) + '文</span>' : '');
-      return (
-        '<div class="rec-item" data-rec="' + r.id + '">' +
-          '<div class="rec-main">' +
-            '<div class="rec-title">' + r.year + '年 · ' + esc(r.theme) +
-              (r.skipped ? ' · 已跳过' : '') + (r.mode === 'socratic' ? ' · 对话' : '') + '</div>' +
-            '<div class="rec-sub">' + esc(r.date) + '</div>' +
-          '</div>' + lv +
-        '</div>'
-      );
+  function showDialogueDetail(d) {
+    const turns = (d.turns || []).map(function (t) {
+      return '<div class="block"><div class="block-label">' +
+        (t.role === 'ai' ? '老师追问' : '我的回答') + '</div>' +
+        '<div class="block-text">' + esc(t.text) + '</div></div>';
     }).join('');
-
+    const c = d.closing;
+    const closingHtml = c
+      ? '<div class="section-title">当时的写作结构</div><div class="card">' +
+          closingAsText(c).split('\n').map(function (l) {
+            return '<div class="block-text">' + esc(l) + '</div>';
+          }).join('') + '</div>'
+      : '';
     UI.sheet({
-      title: '训练记录（' + recs.length + '）',
-      html: html,
+      title: d.topicTitle || '对话详情',
+      html:
+        '<div class="block"><div class="block-label">' + esc(d.sourceLabel || '') + ' · ' + esc(d.date || '') + '</div></div>' +
+        closingHtml +
+        '<div class="section-title">完整对话</div><div class="card">' + turns + '</div>' +
+        '<button class="btn btn-ghost btn-block" id="dlg-del" style="color:var(--danger)">删除这条存档</button>',
       onOpen: function (body) {
-        body.addEventListener('click', function (e) {
-          const item = e.target.closest('[data-rec]');
-          if (!item) return;
-          const rec = recs.filter(function (x) { return x.id === item.getAttribute('data-rec'); })[0];
-          if (rec) showRecordDetail(rec);
+        const btn = body.querySelector('#dlg-del');
+        if (btn) btn.addEventListener('click', function () {
+          if (typeof Store.removeDialogue === 'function') Store.removeDialogue(d.id);
+          UI.closeSheet();
+          UI.toast('已删除');
+          setTimeout(showRecords, 300);
         });
       }
     });
   }
 
   function showRecordDetail(rec) {
-    const exam = Store.getExam(rec.examId);
     const dlg = (rec.dialogue || []).map(function (t, i) {
       return (
         '<div class="block">' +
@@ -837,30 +939,21 @@
     }).join('');
 
     UI.sheet({
-      title: rec.year + '年 · 训练详情',
+      title: (rec.year || '') + '年 · 训练详情',
       html:
         (rec.reachedLevel ? '<div class="block"><div class="block-label">走到了</div>' +
           '<div class="quote" style="border-left-color:var(--gold)">第 ' + rec.reachedLevel + ' 层</div></div>' : '') +
-        '<div class="block"><div class="block-label">整体语意（参考）</div>' +
-          '<div class="quote">' + esc(rec.coreMeaning) + '</div></div>' +
-        (dlg ? '<div class="section-title">对话回放</div><div class="card">' + dlg + '</div>' : '') +
-        (exam ? '<button class="btn btn-primary btn-block" id="rec-redo">用这道题再练一次</button>' : ''),
-      onOpen: function (body) {
-        const btn = body.querySelector('#rec-redo');
-        if (btn && exam) {
-          btn.addEventListener('click', function () {
-            UI.closeSheet();
-            setTimeout(function () { openPanel(exam); }, 320);
-          });
-        }
-      }
+        (rec.coreMeaning ? '<div class="block"><div class="block-label">整体语意（参考）</div>' +
+          '<div class="quote">' + esc(rec.coreMeaning) + '</div></div>' : '') +
+        (dlg ? '<div class="section-title">对话回放</div><div class="card">' + dlg + '</div>' : ''),
+      onOpen: function () {}
     });
   }
 
   global.BrainPage = {
     init: init,
     onEnter: onEnter,
-    bindPanelEvents: bindRevealEvents,
-    __openExam: openPanel
+    bindPanelEvents: bindClosingEvents,
+    __openExam: openExamAsTopic
   };
 })(window);
