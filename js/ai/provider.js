@@ -275,12 +275,25 @@
       });
   }
 
+  /**
+   * 议论文动态追问（对话苏格 v2 专用）
+   * 与 evaluate/extract 不同：这里没有本地兜底——调用方（argue.js）负责
+   * 在调用前检查 isConfigured()，无 Key 直接提示配置，不做静默降级。
+   * @param {string} sys  system prompt（锁定成文链 + 武汉议论文口径）
+   * @param {string} user 话题 + 逐轮问答历史
+   * @returns {Promise<Object>} 模型返回的 JSON（追问 / 收口结构）
+   */
+  function argueTurn(sys, user) {
+    return callRemote(sys, user, 0.7);
+  }
+
   global.AIProvider = {
     getKey: getKey,
     setKey: setKey,
     isConfigured: isConfigured,
     evaluate: evaluate,
     extract: extract,
+    argueTurn: argueTurn,
     MODEL: MODEL
   };
 })(window);
