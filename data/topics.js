@@ -116,7 +116,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2021-wuhan-reality',
     title: '一切从实际出发',
-    material: '毛泽东未照搬俄国经验、立足国情走"农村包围城市"；邓小平未固守旧体制、依中国实情确定改革开放。大到民族复兴，小到个人发展，都需要一切从实际出发。',
+    material: '中国革命生死存亡关头，毛泽东没有照搬俄国革命的成功经验，而是立足中国国情，确定了“农村包围城市”的革命道路；国民经济濒临崩溃之际，邓小平没有固守旧的经济体制，而是依据中国实情，确定了“改革开放”的发展道路。无论革命战争时期，还是改革开放年代，大到民族复兴，小到个人发展，都需要一切从实际出发。',
     source: 'exam5y',
     sourceLabel: '2021·湖北武汉中考',
     citation: 'https://news.qq.com/rain/a/20260620A04LPD00',
@@ -125,7 +125,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2021-suzhou-spirit',
     title: '人是要有一点精神的',
-    material: '颜回、范仲淹、赵一曼等精神令人感动、向往，然而一旦遇到具体问题需要作出选择时，人们往往又会犹豫，甚至畏难不前。',
+    material: '“箪食瓢饮，贫居陋巷，而能不改其乐”，是颜回的精神；“先天下之忧而忧，后天下之乐而乐”，是范仲淹的精神；“一世忠贞兴故国，满腔热血沃中华”，是赵一曼的精神……古往今来，优秀人物的精神令人感动，然而遇到具体问题需要选择时，往往又会犹豫，甚至畏难不前。',
     source: 'exam5y',
     sourceLabel: '2021·江苏苏州中考',
     citation: 'https://edu.szonline.net/contents/20211008/20211074797.html',
@@ -134,7 +134,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2021-shanghai-interesting',
     title: '比看上去更有意思',
-    material: '《现代汉语词典》释"有意思"为"有意义，耐人寻味"，生活中的人、事、物大多如此。',
+    material: '《现代汉语词典》（第7版）对“有意思”有这样一种解释：有意义，耐人寻味。生活中的人、事、物，大多如此。请以“比看上去更有意思”为题，写一篇不少于600字左右的文章。',
     source: 'exam5y',
     sourceLabel: '2021·上海中考',
     citation: 'https://m.zhongkao.com/e/20210619/60cdb6531ea96.shtml',
@@ -143,7 +143,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2022-wuhan-dignity',
     title: '善意的尊严',
-    material: '快餐店设"套餐A"：点此套餐即默认为需要帮助者，餐馆免费供餐，也保护了需要帮助的人的尊严。',
+    material: '某地一家饭店承诺为有需要的人提供免费晚餐，求助者只需进店告诉店员点“套餐A”，店员就会端上一大碗热乎乎的牛肉面，吃完直接离开，不用付费。“套餐A”是一个有温度的代号，它的暖心之处在于：店家平等地对待求助者，顾及了求助者的颜面，呵护了他们的尊严。',
     source: 'exam5y',
     sourceLabel: '2022·湖北武汉中考',
     citation: 'https://news.qq.com/rain/a/20260620A04LPD00',
@@ -152,7 +152,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2022-baotou-persist',
     title: '不变的是跋涉与开始',
-    material: '汪国真："理想与现实之间，不变的是跋涉；暗淡与辉煌之间，不变的是开始。""走下去，便愈接近另一个境地。"',
+    material: '你欲看得好风景，便该在当下迈开步来走。能够走路，是世上最美之事。每走一步都有收获。走下去，便愈接近另一个境地，你会一步步接近心中的目标。汪国真曾说：“理想与现实之间，不变的是跋涉；暗淡与辉煌之间，不变的是开始。”',
     source: 'exam5y',
     sourceLabel: '2022·内蒙古包头中考',
     citation: 'https://m.51jiaoxi.com/doc-13445207.html',
@@ -161,7 +161,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2022-zhenjiang-really',
     title: '其实是优点／特点／缺点',
-    material: '"其实是优点""其实是特点""其实是缺点"三选一，自我认知由偏颇走向合理。',
+    material: '特点是人或动物所具有的独特的地方，但生活中却常常有这样的现象：明明是特点，却被误认为优点或缺点；明明是优点，却被误认为缺点或特点。请以“其实是特点”“其实是优点”或“其实是缺点”写一篇文章。',
     source: 'exam5y',
     sourceLabel: '2022·江苏镇江中考',
     citation: 'https://www.toutiao.com/article/7110188480256442895/',
@@ -170,7 +170,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2023-wuhan-love',
     title: '尽责的爱',
-    material: '爱不是索求，爱是尽责……尽责的爱，往往能带来更多的爱。',
+    material: '爸爸对小伟说：“妈妈这么爱你，你一定要好好学习，回报妈妈。”妈妈连忙说：“妈妈为你付出的一切，是在做分内的事，不是为了你的回报。”小伟听了说：“妈妈，你真好！”是啊，爱不是索求，爱是尽责。',
     source: 'exam5y',
     sourceLabel: '2023·湖北武汉中考',
     citation: 'https://news.qq.com/rain/a/20260620A04LPD00',
@@ -179,7 +179,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2023-jinhua-sun',
     title: '天上会不会有两个太阳',
-    material: '小孩问："天上会不会有两个太阳？"大人说："天上怎么会有两个太阳？"据此写联想与思考。',
+    material: '小孩：天上会不会有两个太阳？大人：天上怎么会有两个太阳？根据这幅漫画，你有哪些联想与思考？想到哪些经历，引发你怎样的思考？写一篇文章。',
     source: 'exam5y',
     sourceLabel: '2023·浙江金华中考',
     citation: 'https://m.zhongkao.com/e/20230616/648c088bbc77a.shtml',
@@ -188,7 +188,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2023-jiangxi-cloud',
     title: '和白云在一起的我',
-    material: '湖水为青山照相，青山说："还得谢谢白云，我从不知道，和白云在一起，我是如此的美丽。"',
+    material: '湖水对青山说：“我给你照了一张相。”青山说：“谢谢！还得谢谢白云，我从不知道，和白云在一起，我是如此的美丽。”记忆中，你一定也有喜欢的合影，你的合影是否也如青山白云的合影一般美丽？是否还藏着难忘的故事？',
     source: 'exam5y',
     sourceLabel: '2023·江西中考',
     citation: 'https://www.zhongkao.com/e/20240625/667a7fa651b08.shtml',
@@ -197,7 +197,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2024-wuhan-meaning',
     title: '发现意义，摆脱沮丧',
-    material: '诗词大会落后小组查漏补缺，"发现意义，往往能让我们摆脱困境带来的沮丧，积极地面对生活"。',
+    material: '班级组织“诗词大会”，第6组前三轮一直落后，组员沮丧，有人想退赛。组长说：“与其说这是在竞赛，不如说是在帮助我们查漏补缺。只要弥补了这些缺漏，我们将无往不胜！”小组成员找到了竞赛失利的意义，重新燃起了斗志。',
     source: 'exam5y',
     sourceLabel: '2024·湖北武汉中考',
     citation: 'https://news.qq.com/rain/a/20260620A04LPD00',
@@ -206,7 +206,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2024-changzhou-oldnew',
     title: '那么旧，那样新',
-    material: '《那么旧，那样新》——须切中"旧"与"新"两重属性。',
+    material: '旧有旧的味道，新有新的魅力。生活中，那些旧建筑、旧物件、旧故事……常会给我们呈现新面貌、新形态，带来新体验、新认知，催生新发展、新思考。请以“那么旧，那样新”为题，写一篇文章。',
     source: 'exam5y',
     sourceLabel: '2024·江苏常州中考',
     citation: 'https://m.zhongkao.com/e/20240618/667129ad13955.shtml',
@@ -215,7 +215,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2024-chengdu-win-greet',
     title: '赢与迎',
-    material: '"赢"是歌手的一段路，"迎"是歌手的最终目的地；可选两个或其中一个自拟题目。',
+    material: '赢，只是歌手的一段路。迎，才是音乐的目的地。围绕“赢”与“迎”，两个字可选其一，可都选，题目自拟进行写作。',
     source: 'exam5y',
     sourceLabel: '2024·四川成都中考',
     citation: 'https://www.zhongkao.com/e/20240613/666a753050f82.shtml',
@@ -224,7 +224,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2025-wuhan-try',
     title: '试一试，方能获得真知',
-    material: '小凌发现演讲稿不同于议论文，"心中要有听众，才会有说服力和感染力"，"真知还是要靠实践得来"。',
+    material: '班级举办演讲比赛，小凌想用写好的议论文演讲，老师说：“欲知，且试。”赛后小凌说：“现在我明白了，演讲稿不同于议论文，心中要有听众，才会有说服力和感染力。”老师说：“真知还是要靠实践得来。”试一试，方能获得真知。',
     source: 'exam5y',
     sourceLabel: '2025·湖北武汉中考',
     citation: 'https://news.qq.com/rain/a/20260620A04LPD00',
@@ -233,7 +233,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2025-yunnan-goodquestion',
     title: '这是一个好问题',
-    material: '"在人工智能蓬勃发展的时代，会提问题往往比找到答案更重要……"请以"这是一个好问题"为题写一篇作文。',
+    material: '在人工智能蓬勃发展的时代，会提问题往往比找到答案更重要。一个好问题能启发我们思考，帮助我们突破思维的瓶颈、拨开心灵的迷雾……请以“这是一个好问题”为题写一篇作文。',
     source: 'exam5y',
     sourceLabel: '2025·云南中考',
     citation: 'https://m.zhongkao.com/zxszw/mtzw',
@@ -242,7 +242,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2025-shandong-chest',
     title: '挺起胸膛',
-    material: '"挺起胸膛，是身体直立的姿势，是内心坚定、积极进取的姿态。它是面对困难时的坚毅，是肩扛责任时的担当……"',
+    material: '挺起胸膛，是身体直立的姿势，是内心坚定、积极进取的姿态。它是面对困难时的坚毅，是肩扛责任时的担当，是风雨中的从容淡定，是奋斗时的自信昂扬……每个平凡人都挺起胸膛，便汇聚成最磅礴的力量。',
     source: 'exam5y',
     sourceLabel: '2025·山东中考（省统考）',
     citation: 'https://news.qq.com/rain/a/20250621A0633P00',
@@ -251,7 +251,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2025-jinan-dare',
     title: '敢于做比准备好更重要',
-    material: '《有时候敢于做比准备好更重要》。',
+    material: '有时候，“敢开始”比“准备好”更重要。以上材料引发了你怎样的联想和思考？请根据体验和感悟，写一篇文章。',
     source: 'exam5y',
     sourceLabel: '2025·山东济南中考',
     citation: 'https://news.qq.com/rain/a/20250621A0633P00',
@@ -260,7 +260,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'e2025-lianyungang-read-walk',
     title: '读万卷书，行万里路',
-    material: '《读万卷书，行万里路》（指定议论文）。',
+    material: '有人说要“读万卷书，行万里路”，也有人说“读万卷书”就是“行万里路”。这引发了你怎样的联想和思考？请自拟题目，写一篇文章。',
     source: 'exam5y',
     sourceLabel: '2025·江苏连云港中考',
     citation: 'https://news.qq.com/rain/a/20250621A0633P00',
@@ -271,7 +271,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-paralympics-2025',
     title: '残运会上的出彩生命',
-    material: '全国第十二届残运会暨第九届特奥会在深圳闭幕，粤港澳首次联合承办，7824名运动员参赛，超15项世界纪录、156项全国纪录。',
+    material: '12月15日晚，全国第十二届残运会暨第九届特奥会在广东深圳闭幕，粤港澳三地首次联合承办。运动员在田径、游泳、射击等项目中，共创超15项世界纪录、156项全国纪录。浙江队蒋裕燕夺9金，四川队董超、山东队徐兴尚各获7金。',
     source: 'hot1y',
     sourceLabel: '2025-12 · 社会热点',
     citation: 'https://news.qq.com/rain/a/20251216A01FP900',
@@ -280,7 +280,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-springfestival-tech-2026',
     title: '春晚里的科技与文化味',
-    material: '央视春晚融合文化味与科技感：机器人演武术《武BOT》、AI生成《丝路古韵》水墨国风、小品《奶奶的最爱》聚焦机器人进家庭。',
+    material: '2月16日晚，央视2026年春节联欢晚会播出。具身机器人在武术节目《武BOT》中化身“武林高手”，小品《奶奶的最爱》聚焦机器人融入家庭生活，舞蹈《丝路古韵》重现千年壁画飞天乐舞。截至当日24时，全媒体直播累计触达用户6.77亿人，海外落地媒体近4000家。',
     source: 'hot1y',
     sourceLabel: '2026-02 · 社会热点',
     citation: 'https://www.news.cn/politics/20260217/887104021e9040f49e3c78e21ebb0c08/c.html',
@@ -289,7 +289,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-shenzhou23-2026',
     title: '仰望星空与脚踏实地',
-    material: '神舟二十三号载人飞船发射，首次挑战3.5小时径向快速交会对接，并首次在轨连续两代培育水稻。',
+    material: '5月24日晚，长征二号F遥二十三运载火箭在酒泉将神舟二十三号载人飞船送入预定轨道。飞船首次挑战3.5小时快速交会对接模式下的径向交会对接。空间应用系统上行9项科学实验，随船水稻将先收获、再用收获的种子种一茬，实现首次在轨连续两代水稻培养。',
     source: 'hot1y',
     sourceLabel: '2026-05 · 社会热点',
     citation: 'https://www.cmse.gov.cn/fxrw/SZ23/mtjj/202605/t20260526_57573.html',
@@ -298,7 +298,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-goodpeople-2026',
     title: '平凡善举的分量',
-    material: '2026年第一批"中国好人榜"在邢台揭晓，151人上榜，含守诺38载免费捎带超5万件物品的程卫权等。',
+    material: '6月11日，“中国好人榜”发布仪式在河北邢台举办，揭晓2026年第一批榜单，151名助人为乐、见义勇为、诚实守信、敬业奉献、孝老爱亲的身边好人上榜。其中有守诺38载、为群众免费捎带超5万件物品的程卫权，有身残志坚、帮助百余名残疾人稳定就业的独臂村民周毛根。',
     source: 'hot1y',
     sourceLabel: '2026-06 · 社会热点',
     citation: 'https://paper.people.com.cn/rmrbhwb/pad/content/202606/13/content_30162742.html',
@@ -307,7 +307,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-exam-reform-2026',
     title: '从育分到育人',
-    material: '多地中考改革推进：科目"瘦身"、道法历史等开卷、体育分值提高，强调从"育分"转向"育人"。',
+    material: '2026年多地中考改革：北京化学、历史、地理、生物“小四门”改为考查科目、以等级呈现，不计入总分；长沙计分科目由10门减为8门；浙江社会学首次全省统一闭卷，重庆道法与历史合卷开卷。清远体育总分由65分增至90分，深圳物化实验操作分值由12分提至20分。',
     source: 'hot1y',
     sourceLabel: '2026-06 · 社会热点',
     citation: 'https://edu.people.com.cn/BIG5/n1/2026/0623/c1006-40745442.html',
@@ -316,7 +316,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-reusable-rocket-2026',
     title: '从造一次用一次到重复使用',
-    material: '长征十号乙火箭首飞成功并首次实现一子级海上网系回收，AI正向设计使总装周期从三个月压缩至两周。',
+    material: '全国先进制造业大会9月在北京召开。2026年7月，长征十号乙运载火箭首飞成功，一子级垂直返回，在海上回收平台以网系捕获方式成功回收，为我国首次实现火箭一子级可控回收、全球首次网系回收。通过AI正向设计，总装周期从三个月压缩至两周。',
     source: 'hot1y',
     sourceLabel: '2026-07 · 社会热点',
     citation: 'https://news.cctv.com/2026/09/18/ARTIWmy4vZDHAjZF6Isa8Fii260918.shtml',
@@ -325,7 +325,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-blink-tech-2026',
     title: '两次眨眼点亮台灯',
-    material: '上海14岁少年张尊凯历经97天、147次失败研发"眨眼控制交互系统"，让瘫痪舅舅两次眨眼点亮台灯。',
+    material: '上海世外中学14岁学生张尊凯为帮助瘫痪卧床的舅舅，蹲在医院走廊画下第一版电路图，历经97天、41次算法迭代、147次失败，研发出“眨眼控制交互系统”。系统每秒4—5帧摄入眨眼，响应准确率达96.2%，让舅舅仅凭两次眨眼点亮台灯。',
     source: 'hot1y',
     sourceLabel: '2026-08 · 社会热点',
     citation: 'https://news.qq.com/rain/a/20260821A06OCC00',
@@ -334,7 +334,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-goodteen-2026',
     title: '可学可追的身边榜样',
-    material: '2026年全国"新时代好少年"先进事迹在沈阳发布，推出50名（组）少年，主题"星火少年"。',
+    material: '8月19日，中央精神文明建设办公室等五部门在辽宁沈阳联合举办2026年全国“新时代好少年”先进事迹发布仪式，以“星火少年”为主题发布50名（组）好少年事迹。这50名（组）由学生自荐、互荐及老师、家长和社会推荐产生。杨利伟、李晓霞等嘉宾与他们面对面交流。',
     source: 'hot1y',
     sourceLabel: '2026-08 · 社会热点',
     citation: 'https://www.xinhuanet.com/20260819/d7e9198db6a64b93b9a6d9eba21b556d/c.html',
@@ -343,7 +343,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-yangtze-2026',
     title: '守护一江碧水',
-    material: '人民网"大思政课"推出"大江答卷"，武汉多校学生共上长江生态课；长江干流连续6年稳定达Ⅱ类水质，江豚种群回升。',
+    material: '9月22日，“同上一堂长江新歌思政大课——大江答卷”在人民网“大思政课”云平台开讲，武汉武珞路中学党委书记刘嫚带同学看长江十年变迁。长江干流水质连续6年稳定达到Ⅱ类，江豚种群数量持续回升。武汉城市职业学院生态护卫队60余名志愿者走进10多个沿江社区。',
     source: 'hot1y',
     sourceLabel: '2026-09 · 社会热点',
     citation: 'https://hb.people.com.cn/BIG5/n2/2026/1009/c192237-41716814-4.html',
@@ -352,7 +352,7 @@ window.ARGUE_TOPICS = [
   {
     id: 'h-wuzhen-2026',
     title: '从会上网到善用网',
-    material: '2026年世界互联网大会乌镇峰会面向青少年开展科普研学，945名青年志愿者服务；我国未成年网民达1.98亿。',
+    material: '2026年世界互联网大会乌镇峰会面向青少年开展“少年科小二”探博和公益科普研学，嘉兴市儿童观察团小记者走进“互联网之光”博览会。我国未成年网民规模达1.98亿，互联网普及率98.3%，城乡差距收窄至0.4个百分点。峰会集结945名青年志愿者，约85%是05后。',
     source: 'hot1y',
     sourceLabel: '2026-11 · 社会热点',
     citation: 'https://view.inews.qq.com/k/20261105A06BFG00',
