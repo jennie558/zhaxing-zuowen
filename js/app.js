@@ -221,7 +221,7 @@
      设置面板
      ============================================================ */
 
-  function showSettings() {
+  function showSettings(focusKey) {
     const key = AIProvider.getKey();
     const settings = Store.getSettings();
     const u = Auth.current();
@@ -249,8 +249,9 @@
             '<input class="input" id="s-key" type="password" placeholder="sk-..." value="' + UI.esc(key) + '">' +
           '</div>' +
           '<div class="card-meta" style="margin-bottom:12px">' +
-            '当前状态：<span style="color:' + (key ? 'var(--ok)' : 'var(--text-3)') + '">' +
-            (key ? '● 已启用（' + AIProvider.MODEL + '）' : '○ 未配置，使用本地引擎') + '</span>' +
+            '当前状态：<span style="color:' + (key ? 'var(--gold)' : 'var(--text-3)') + '">' +
+            (key ? '● 已填写（是否有效需实际调用才知道）' : '○ 未配置，使用本地引擎') + '</span>' +
+            (key ? '<br>填了 Key 不等于能用——如果 Key 无效，对话苏格会提示"Key 无效"。' : '') +
           '</div>' +
           '<button class="btn btn-primary btn-block btn-sm" id="s-savekey">保存 Key</button>' +
           (key ? '<div style="height:8px"></div><button class="btn btn-ghost btn-block btn-sm" id="s-clearkey">清除 Key</button>' : '') +
@@ -284,11 +285,42 @@
           showAccountPanel();
         });
 
-        body.querySelector('#s-savekey').addEventListener('click', function () {
+        // 从错误提示跳过来时，直接聚焦并选中 Key 输入框，省得用户自己找
+        if (focusKey) {
+          const keyInput = body.querySelector('#s-key');
+          if (keyInput) {
+            keyInput.scrollIntoView({ block: 'center' });
+            setTimeout(function () { keyInput.focus(); keyInput.select(); }, 120);
+          }
+        }
+
+        const saveBtn = body.querySelector('#s-savekey');
+        saveBtn.addEventListener('click', function () {
           const v = body.querySelector('#s-key').value.trim();
-          AIProvider.setKey(v);
-          UI.closeSheet();
-          UI.toast(v ? 'Key 已保存，大模型增强已启用' : '已移除 Key');
+          if (!v) {
+            AIProvider.setKey('');
+            UI.closeSheet();
+            UI.toast('已移除 Key');
+            return;
+          }
+          // 先真实调用一次，当场告诉用户这把 Key 能不能用
+          const oldText = saveBtn.textContent;
+          saveBtn.textContent = '正在验证 Key…';
+          saveBtn.disabled = true;
+          AIProvider.verifyKey(v).then(function (r) {
+            saveBtn.textContent = oldText;
+            saveBtn.disabled = false;
+            AIProvider.setKey(v);
+            if (r.ok) {
+              UI.closeSheet();
+              UI.toast('Key 验证通过，可以使用');
+            } else if (r.reason === 'INVALID_KEY') {
+              UI.toast('Key 无效：请检查是否复制完整、是否已被删除');
+            } else {
+              UI.closeSheet();
+              UI.toast('Key 已保存，但网络未能验证（' + r.reason + '）');
+            }
+          });
         });
 
         const clearBtn = body.querySelector('#s-clearkey');
