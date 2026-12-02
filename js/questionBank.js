@@ -20,8 +20,11 @@
   const PROGRESS_KEY = function () { return (global.Store && Store.uk) ? Store.uk('qbank_progress') : 'zxx_qbank_progress'; };
 
   let filterTheme = '';      // '' = 全部
+  let filterGenre = '';      // '' = 全部 | argumentative | narrative | both
   let filterStatus = 'all';  // all | todo | mastered | retry
   let onlyWuhan = false;
+
+  const GENRE_NAMES = { argumentative: '议论文', narrative: '记叙文', both: '文体不限' };
 
   function progress() {
     try {
@@ -48,6 +51,7 @@
     const p = progress();
     return ALL.filter(function (q) {
       if (filterTheme && q.theme !== filterTheme) return false;
+      if (filterGenre && q.genre !== filterGenre) return false;
       if (onlyWuhan && !q.wuhan) return false;
       const st = (p[q.id] || {}).status;
       if (filterStatus === 'todo' && st) return false;
@@ -76,6 +80,17 @@
         return '<button class="qb-chip' + (filterTheme === t ? ' on' : '') + '" data-theme="' + esc(t) + '">' + esc(t) + '</button>';
       }).join('');
 
+    // 文体筛选
+    const gb = document.getElementById('qb-genres');
+    if (gb) {
+      gb.innerHTML =
+        '<button class="qb-chip qb-chip-sm' + (!filterGenre ? ' on' : '') + '" data-genre="">全部文体</button>' +
+        [['argumentative', '议论文'], ['narrative', '记叙文'], ['both', '文体不限']].map(function (x) {
+          return '<button class="qb-chip qb-chip-sm' + (filterGenre === x[0] ? ' on' : '') +
+            '" data-genre="' + x[0] + '">' + x[1] + '</button>';
+        }).join('');
+    }
+
     document.getElementById('qb-status').innerHTML = [
       ['all', '全部'], ['todo', '没练过'], ['retry', '再练'], ['mastered', '已掌握']
     ].map(function (x) {
@@ -99,6 +114,7 @@
       return '<div class="qb-card" data-id="' + q.id + '">' +
         '<div class="qb-card-top">' +
           '<span class="qb-theme">' + esc(q.theme) + '</span>' +
+          (q.genre && GENRE_NAMES[q.genre] ? '<span class="qb-genre">' + GENRE_NAMES[q.genre] + '</span>' : '') +
           '<span class="qb-meta">' + q.year + ' · ' + esc(q.region) + (q.wuhan ? ' · 武汉' : '') + '</span>' +
           badge +
         '</div>' +
@@ -179,6 +195,11 @@
     document.getElementById('qb-themes').addEventListener('click', function (e) {
       const b = e.target.closest('[data-theme]');
       if (b) { filterTheme = b.getAttribute('data-theme'); render(); }
+    });
+    const genreEl = document.getElementById('qb-genres');
+    if (genreEl) genreEl.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-genre]');
+      if (b) { filterGenre = b.getAttribute('data-genre'); render(); }
     });
     document.getElementById('qb-status').addEventListener('click', function (e) {
       const b = e.target.closest('[data-status]');
