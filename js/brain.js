@@ -601,12 +601,32 @@
 
   function handleArgueError(err, retry) {
     const reason = (err && err.reason) || 'ERROR';
-    if (reason === 'NO_KEY') {
+    if (reason === 'NO_KEY' || reason === 'INVALID_KEY') {
       UI.closeSheet && UI.closeSheet();
-      ensureKey();
+      // Key 无效时不做无用重试，直接引导去设置
+      if (reason === 'INVALID_KEY') {
+        UI.sheet({
+          title: 'Key 无效，需要重新配置',
+          html:
+            '<div class="block"><div class="block-text">' +
+              '你填的 DeepSeek Key 没通过验证（服务器返回"无效的 Key"）。<br>' +
+              '常见原因：复制时少了字符、Key 已被删除或重置。<br>' +
+              '重试解决不了——需要换一个有效的 Key。</div></div>' +
+            '<button class="btn btn-primary btn-block" id="key-fix">去设置 Key</button>',
+          onOpen: function (body) {
+            const btn = body.querySelector('#key-fix');
+            if (btn) btn.addEventListener('click', function () {
+              UI.closeSheet();
+              if (typeof App !== 'undefined' && App.showSettings) App.showSettings();
+            });
+          }
+        });
+      } else {
+        ensureKey();
+      }
       return;
     }
-    // 清掉可能残留的转圈，避免页面永久卡在 ✦
+    // 其他错误（网络/超时）：清掉转圈，给重试按钮
     const t = document.querySelector('#chat .thinking');
     if (t) t.remove();
     const chat = document.getElementById('chat');
@@ -616,7 +636,7 @@
       div.innerHTML =
         '<div class="msg-avatar">✦</div>' +
         '<div class="msg-bubble">' +
-          '这轮没连上 AI（' + esc(reason) + '）。可以再试一次。' +
+          '这轮没连上 AI。可以再试一次。' +
           '<div style="margin-top:8px"><button class="chip" id="argue-retry">重试这一轮</button></div>' +
         '</div>';
       chat.appendChild(div);
