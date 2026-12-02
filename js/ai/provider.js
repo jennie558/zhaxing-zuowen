@@ -138,9 +138,9 @@
 
   /* ---------- 远程调用（所有能力共用这一处） ---------- */
 
-  function callRemote(sys, user, temperature) {
+  function callRemote(sys, user, temperature, keyOverride) {
     return new Promise(function (resolve, reject) {
-      const key = getKey();
+      const key = keyOverride != null ? keyOverride : getKey();
       if (!key) return reject(new Error('NO_KEY'));
 
       let done = false;
@@ -289,6 +289,21 @@
     return callRemote(sys, user, 0.7);
   }
 
+  /**
+   * 验证一个 Key 是否真的可用（保存前用）。
+   * 发一个极小的请求，成功=true；401=Key无效；其他=网络/超时错误。
+   * @param {string} key 待验证的 Key（可能是刚输入、还没保存的）
+   */
+  function verifyKey(key) {
+    if (!key) return Promise.resolve({ ok: false, reason: 'NO_KEY' });
+    return callRemote('你是助手。', '只回复 {"ok":true}', 0.1, key)
+      .then(function () { return { ok: true }; })
+      .catch(function (err) {
+        const reason = (err && err.message) || 'ERROR';
+        return { ok: false, reason: reason };
+      });
+  }
+
   global.AIProvider = {
     getKey: getKey,
     setKey: setKey,
@@ -296,6 +311,7 @@
     evaluate: evaluate,
     extract: extract,
     argueTurn: argueTurn,
+    verifyKey: verifyKey,
     MODEL: MODEL
   };
 })(window);
