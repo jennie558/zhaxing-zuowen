@@ -13,6 +13,7 @@
 
   const PAGES = {
     brain: { page: BrainPage, el: 'page-brain' },
+    qbank: { page: QuestionBankPage, el: 'page-qbank' },
     materials: { page: MaterialsPage, el: 'page-materials' },
     essays: { page: EssaysPage, el: 'page-essays' },
     intel: { page: IntelPage, el: 'page-intel' }
@@ -330,6 +331,7 @@
   function startApp() {
     if (!started) {
       try { BrainPage.init(); } catch (e) { console.error('BrainPage 初始化失败', e); }
+      try { QuestionBankPage.init(); } catch (e) { console.error('QuestionBankPage 初始化失败', e); }
       try { MaterialsPage.init(); } catch (e) { console.error('MaterialsPage 初始化失败', e); }
       try { MaterialsPage.bindListEvents(); } catch (e) { console.error(e); }
       try { BrainPage.bindPanelEvents(); } catch (e) { console.error(e); }
