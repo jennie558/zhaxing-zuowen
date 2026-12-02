@@ -171,6 +171,8 @@
       })
         .then(function (res) {
           if (!res.ok) {
+            // 401 是 Key 无效/过期，单独归一类，便于 UI 给"去设置"而不是无用的重试
+            if (res.status === 401) throw new Error('INVALID_KEY');
             return res.text().then(function (t) {
               throw new Error('HTTP_' + res.status + ':' + t.slice(0, 160));
             });
