@@ -12,7 +12,8 @@
  * 3. 收口是本地模板渲染的结构化卡片（中心论点 / 分论点+展开 / 支撑 / 落回自己），
  *    可一键复制或带去「我的作文」。展开句与分论点严格区分。
  * 4. 每次对话存档到 zxx_<uid>_dialogues，右上角 ☰ 可回看（与训练记录分开）。
- * 5. 硬上限 12 轮防卡死；"给点提示"= 换一个更具体的小问题；"跳过"= 直接收口。
+ * 5. 不设轮数上限——目标达成（能构建优秀议论文）时由 AI 主动收口；学生说"聊够了"也可手动收口。
+ *    "给点提示"= 换一个更具体的小问题；LLM 失败时清转圈并给"重试"按钮，绝不卡死。
  * 6. 不限时。所有静态按钮在 HTML 中存在，动态收口按钮走事件委托。
  */
 
@@ -495,18 +496,23 @@
     document.getElementById('qp-foot').classList.remove('hidden');
     updateProgress();
 
-    // 让模型生成第一问
-    appendThinking();
+    // 让模型生成第一问（startDialogue 内部会显示转圈）
+    startDialogue();
+    document.getElementById('qpanel').classList.add('show');
+  }
+
+  /** 开场第一问（失败可重试） */
+  function startDialogue() {
     busy = true;
+    appendThinking();
     ArgueEngine.start(session).then(function (res) {
       const t = document.querySelector('#chat .thinking');
       if (t) t.remove();
       busy = false;
-      if (res.error) { handleArgueError(res.error); return; }
+      if (res.error) { handleArgueError(res.error, startDialogue); return; }
       appendMsg(res.reply, 'ai');
       updateProgress();
     });
-    document.getElementById('qpanel').classList.add('show');
   }
 
   /** 情报站"用这道题练"入口：把真题映射成临时话题 */
@@ -536,7 +542,7 @@
           '<div class="topic-tag">' + esc(topic.sourceLabel || src) + '</div>' +
           '<div class="topic-title">' + esc(topic.title) + '</div>' +
           (topic.material ? '<div class="material-box">' + escNl(topic.material) + '</div>' : '') +
-          (topic.tension ? '<div class="topic-tension">隐藏的矛盾：' + esc(topic.tension) + '</div>' : '') +
+          '<div class="topic-tension">这个话题里藏着一个值得想清楚的问题——苏格拉底会用追问带你自己发现它。</div>' +
           cite +
         '</div>' +
       '</div>'
@@ -555,7 +561,7 @@
     const el = document.getElementById('qp-progress');
     if (!el || !session) { if (el) el.textContent = ''; return; }
     el.textContent = session.done ? '已完成'
-      : ('第 ' + (session.turnCount + 1) + ' 轮 · 最多 ' + ArgueEngine.MAX_TURNS + ' 轮');
+      : ('第 ' + (session.turnCount + 1) + ' 轮追问');
   }
 
   /* ============================================================
@@ -593,13 +599,34 @@
     if (body) body.scrollTop = body.scrollHeight;
   }
 
-  function handleArgueError(err) {
+  function handleArgueError(err, retry) {
     const reason = (err && err.reason) || 'ERROR';
     if (reason === 'NO_KEY') {
+      UI.closeSheet && UI.closeSheet();
       ensureKey();
       return;
     }
-    UI.toast('AI 这轮没连上（' + reason + '），再发一次试试');
+    // 清掉可能残留的转圈，避免页面永久卡在 ✦
+    const t = document.querySelector('#chat .thinking');
+    if (t) t.remove();
+    const chat = document.getElementById('chat');
+    if (chat) {
+      const div = document.createElement('div');
+      div.className = 'msg ai';
+      div.innerHTML =
+        '<div class="msg-avatar">✦</div>' +
+        '<div class="msg-bubble">' +
+          '这轮没连上 AI（' + esc(reason) + '）。可以再试一次。' +
+          '<div style="margin-top:8px"><button class="chip" id="argue-retry">重试这一轮</button></div>' +
+        '</div>';
+      chat.appendChild(div);
+      const btn = div.querySelector('#argue-retry');
+      if (btn) btn.addEventListener('click', function () {
+        div.remove();
+        if (typeof retry === 'function') retry();
+      });
+      scrollBottom();
+    }
   }
 
   /* ============================================================
@@ -637,8 +664,13 @@
       if (t) t.remove();
       busy = false;
 
-      if (res.error) { handleArgueError(res.error); return; }
+      if (res.error) {
+        handleArgueError(res.error, function () { runTurn(text); });
+        return;
+      }
 
+      // 苏格拉底先复述确认，再给编号追问
+      if (res.ack) appendMsg(res.ack, 'ai');
       appendMsg(res.reply, 'ai');
       updateProgress();
 
@@ -667,14 +699,8 @@
   function handleSkip() {
     if (!session || session.done) return;
     pending = [];
-    busy = true;
-    appendThinking();
-    // 跳过 = 强制收口：用学生已说的内容整理，不追问
-    ArgueEngine.submit(session, '我到这里为止，请直接把目前的想法整理成写作结构。').then(function (res) {
-      const t = document.querySelector('#chat .thinking');
-      if (t) t.remove();
-      busy = false;
-      if (res.error) { handleArgueError(res.error); return; }
+    // 手动收口：本地用学生原话整理，不依赖 LLM，绝不失败卡住
+    ArgueEngine.submit(session, '', true).then(function (res) {
       appendMsg(res.reply, 'ai');
       onDialogueDone(res.closing);
     });
