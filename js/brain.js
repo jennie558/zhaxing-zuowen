@@ -57,6 +57,9 @@
     document.getElementById('qp-send').addEventListener('click', handleSend);
     document.getElementById('qp-hint').addEventListener('click', handleHint);
     document.getElementById('qp-skip').addEventListener('click', handleSkip);
+    document.getElementById('qp-mic').addEventListener('click', handleMic);
+
+    initMic();
 
     const input = document.getElementById('qp-input');
     input.addEventListener('keydown', function (e) {
@@ -94,6 +97,100 @@
     const t = document.getElementById('qp-input');
     t.style.height = 'auto';
     t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+  }
+
+  /* ============================================================
+     语音输入（浏览器原生 Web Speech API，零成本）
+     Chrome/Edge 支持好；微信内置浏览器多不支持，按钮置灰。
+     ============================================================ */
+  let SpeechRecognitionCtor = null;
+  let recognition = null;
+  let recording = false;
+  let voiceBase = '';   // 点麦克风前输入框里已有的文字
+
+  function initMic() {
+    const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    const btn = document.getElementById('qp-mic');
+    if (!SR || !btn) {
+      if (btn) {
+        btn.classList.add('unsupported');
+        btn.title = '当前浏览器不支持语音输入，请用 Chrome/Edge 或手动输入';
+      }
+      return;
+    }
+    SpeechRecognitionCtor = SR;
+  }
+
+  function handleMic() {
+    if (!SpeechRecognitionCtor) {
+      UI.toast('当前浏览器不支持语音输入，请用 Chrome/Edge 或手动输入');
+      return;
+    }
+    if (recording) { stopMic(); return; }
+
+    const input = document.getElementById('qp-input');
+    const btn = document.getElementById('qp-mic');
+    voiceBase = input.value.trim() ? input.value.trim() + ' ' : '';
+
+    recognition = new SpeechRecognitionCtor();
+    recognition.lang = 'zh-CN';
+    recognition.continuous = true;       // 连续识别，学生说长句不被截断
+    recognition.interimResults = true;   // 边说边出字
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = function () {
+      recording = true;
+      btn.classList.add('recording');
+      btn.textContent = '■';
+      btn.title = '点击停止录音';
+      input.placeholder = '正在听你说的…（点 ■ 结束）';
+    };
+
+    recognition.onresult = function (e) {
+      let finalText = '', interimText = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else interimText += r[0].transcript;
+      }
+      input.value = voiceBase + finalText + interimText;
+      autoGrow();
+    };
+
+    recognition.onerror = function (e) {
+      stopMic();
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        UI.toast('需要允许麦克风权限才能语音输入');
+      } else if (e.error === 'no-speech') {
+        UI.toast('没听到声音，再试一次');
+      } else {
+        UI.toast('语音识别出错（' + e.error + '），可手动输入');
+      }
+    };
+
+    recognition.onend = function () {
+      if (recording) stopMic();
+    };
+
+    try {
+      recognition.start();
+    } catch (err) {
+      UI.toast('语音输入启动失败，可手动输入');
+    }
+  }
+
+  function stopMic() {
+    recording = false;
+    const btn = document.getElementById('qp-mic');
+    const input = document.getElementById('qp-input');
+    if (btn) { btn.classList.remove('recording'); btn.textContent = '🎤'; btn.title = '语音输入'; }
+    if (input) input.placeholder = '写出你的想法…（可点麦克风说话）';
+    if (recognition) {
+      try { recognition.stop(); } catch (e) {}
+      recognition = null;
+    }
+    // 停在输入框，方便学生改完再发
+    if (input && input.value.trim()) input.focus();
   }
 
   /* ============================================================
@@ -654,6 +751,7 @@
      ============================================================ */
 
   function handleSend() {
+    if (recording) stopMic();
     if (!session || session.done || busy) {
       if (session && !session.done && busy) {
         const input0 = document.getElementById('qp-input');
